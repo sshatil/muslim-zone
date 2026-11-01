@@ -1,10 +1,18 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, Switch, Text, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  ScrollView,
+  Switch,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 
 import { useTheme } from '@/context/ThemeContext';
 
+import { ManualLocationSearch } from '@/components/settings/manual-location-search';
 import {
   Actionsheet,
   ActionsheetBackdrop,
@@ -14,6 +22,7 @@ import {
 } from '@/components/ui/actionsheet';
 import { Card } from '@/components/ui/card';
 import { useLocation } from '@/hooks/use-location';
+import { formatCoordinates } from '@/lib/location-display';
 import {
   defaultPrayerSettings,
   getPrayerNotificationSettings,
@@ -25,7 +34,19 @@ import {
 export default function Settings() {
   const { theme, setTheme, colorScheme } = useTheme();
   const [showThemeSheet, setShowThemeSheet] = useState(false);
-  const { data: locationData } = useLocation();
+  const [isChangingManual, setIsChangingManual] = useState(false);
+
+  const {
+    data: locationData,
+    mode,
+    manualLocation,
+    automaticFallbackUsed,
+    isFetching,
+    setMode,
+    clearManualLocation,
+    refetch,
+  } = useLocation();
+
   const [prayerSettings, setPrayerSettings] =
     useState<PrayerNotificationSettings>(defaultPrayerSettings);
 
@@ -60,8 +81,8 @@ export default function Settings() {
   ];
 
   const selected = themeOptions.find((t) => t.value === theme);
-
-  const switchColor = colorScheme === 'dark' ? '#E9C349' : '#003527';
+  const isDark = colorScheme === 'dark';
+  const switchColor = isDark ? '#E9C349' : '#003527';
 
   return (
     <>
@@ -70,7 +91,336 @@ export default function Settings() {
       <ScrollView
         className='flex-1'
         contentContainerClassName='p-4 gap-6 pb-20 pt-20'
+        keyboardShouldPersistTaps='handled'
       >
+        {/* Location Section */}
+        <View className='gap-4'>
+          <Text className='px-1 text-[26px] font-bold uppercase text-[#003527] dark:text-[#E9C349]'>
+            Location
+          </Text>
+
+          <Card
+            variant='outline'
+            className='gap-5 rounded-2xl bg-background-0 p-5 dark:bg-[#001B13]'
+          >
+            <View>
+              <Text className='text-base font-semibold text-[#003527] dark:text-white'>
+                Prayer Time Location
+              </Text>
+              <Text className='mt-0.5 text-xs text-[#003527]/70 dark:text-white/70'>
+                Choose whether to detect location automatically or set a city
+                manually.
+              </Text>
+            </View>
+
+            {/* Mode Selector Buttons */}
+            <View className='flex-row gap-3'>
+              {/* Automatic Option */}
+              <TouchableOpacity
+                onPress={() => setMode('automatic')}
+                activeOpacity={0.8}
+                className={`flex-1 rounded-xl border p-3.5 ${
+                  mode === 'automatic'
+                    ? 'border-[#003527] bg-[#003527]/10 dark:border-[#FED65B] dark:bg-[#FED65B]/15'
+                    : 'border-outline-200 bg-black/[0.02] dark:border-white/10 dark:bg-white/[0.02]'
+                }`}
+              >
+                <View className='mb-1 flex-row items-center gap-2'>
+                  <Ionicons
+                    name='navigate-circle'
+                    size={18}
+                    color={
+                      mode === 'automatic'
+                        ? isDark
+                          ? '#FED65B'
+                          : '#003527'
+                        : isDark
+                          ? '#A3A3A3'
+                          : '#737373'
+                    }
+                  />
+                  <Text
+                    className={`text-sm font-semibold ${
+                      mode === 'automatic'
+                        ? 'text-[#003527] dark:text-[#FED65B]'
+                        : 'text-[#003527]/80 dark:text-white/80'
+                    }`}
+                  >
+                    Automatic
+                  </Text>
+                </View>
+                <Text className='text-[11px] text-[#003527]/60 dark:text-white/60'>
+                  GPS with IP fallback
+                </Text>
+              </TouchableOpacity>
+
+              {/* Manual Option */}
+              <TouchableOpacity
+                onPress={() => setMode('manual')}
+                activeOpacity={0.8}
+                className={`flex-1 rounded-xl border p-3.5 ${
+                  mode === 'manual'
+                    ? 'border-[#003527] bg-[#003527]/10 dark:border-[#FED65B] dark:bg-[#FED65B]/15'
+                    : 'border-outline-200 bg-black/[0.02] dark:border-white/10 dark:bg-white/[0.02]'
+                }`}
+              >
+                <View className='mb-1 flex-row items-center gap-2'>
+                  <Ionicons
+                    name='location'
+                    size={18}
+                    color={
+                      mode === 'manual'
+                        ? isDark
+                          ? '#FED65B'
+                          : '#003527'
+                        : isDark
+                          ? '#A3A3A3'
+                          : '#737373'
+                    }
+                  />
+                  <Text
+                    className={`text-sm font-semibold ${
+                      mode === 'manual'
+                        ? 'text-[#003527] dark:text-[#FED65B]'
+                        : 'text-[#003527]/80 dark:text-white/80'
+                    }`}
+                  >
+                    Manual
+                  </Text>
+                </View>
+                <Text className='text-[11px] text-[#003527]/60 dark:text-white/60'>
+                  Choose specific city
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* Automatic Mode Details */}
+            {mode === 'automatic' && (
+              <View className='gap-4 border-t border-outline-200 pt-4 dark:border-white/10'>
+                {automaticFallbackUsed && (
+                  <View className='flex-row gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3'>
+                    <Ionicons
+                      name='warning-outline'
+                      size={18}
+                      color='#D97706'
+                    />
+                    <View className='flex-1'>
+                      <Text className='text-xs font-semibold text-amber-700 dark:text-amber-400'>
+                        Using approximate IP location
+                      </Text>
+                      <Text className='mt-0.5 text-[11px] text-amber-700/80 dark:text-amber-300/80'>
+                        Device GPS was unavailable. If IP location is inaccurate,
+                        switch to Manual mode.
+                      </Text>
+                    </View>
+                  </View>
+                )}
+
+                {locationData ? (
+                  <View className='rounded-xl bg-black/[0.03] p-4 dark:bg-white/5'>
+                    <View className='flex-row items-start justify-between'>
+                      <View className='flex-1 flex-row items-center gap-2'>
+                        <Ionicons
+                          name='navigate'
+                          size={18}
+                          color={isDark ? '#FED65B' : '#003527'}
+                        />
+                        <View className='flex-1'>
+                          <Text className='text-base font-semibold text-[#003527] dark:text-white'>
+                            {locationData.flag ? `${locationData.flag} ` : ''}
+                            {locationData.city || 'Detected Location'}
+                            {locationData.country
+                              ? `, ${locationData.country}`
+                              : ''}
+                          </Text>
+                          <Text className='mt-0.5 text-xs text-[#003527]/70 dark:text-white/70'>
+                            {locationData.timezone ?? 'Timezone unavailable'}
+                          </Text>
+                        </View>
+                      </View>
+
+                      <View
+                        className={`rounded-full px-2.5 py-0.5 ${
+                          isDark ? 'bg-white/10' : 'bg-black/5'
+                        }`}
+                      >
+                        <Text className='text-[10px] font-bold uppercase text-[#003527] dark:text-white'>
+                          {locationData.source}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View className='mt-3 flex-row justify-between border-t border-black/5 pt-2.5 dark:border-white/10'>
+                      <Text className='text-xs text-[#003527]/60 dark:text-white/60'>
+                        Coordinates
+                      </Text>
+                      <Text className='font-mono text-xs text-[#003527] dark:text-white'>
+                        {formatCoordinates(
+                          locationData.latitude,
+                          locationData.longitude,
+                        )}
+                      </Text>
+                    </View>
+                  </View>
+                ) : (
+                  <View className='items-center justify-center py-4'>
+                    <ActivityIndicator
+                      size='small'
+                      color={isDark ? '#E9C349' : '#003527'}
+                    />
+                    <Text className='mt-2 text-xs text-[#003527]/60 dark:text-white/60'>
+                      Detecting location...
+                    </Text>
+                  </View>
+                )}
+
+                <TouchableOpacity
+                  onPress={() => void refetch()}
+                  disabled={isFetching}
+                  activeOpacity={0.7}
+                  className={`flex-row items-center justify-center gap-2 rounded-xl border border-outline-200 py-3 dark:border-white/10 ${
+                    isFetching ? 'opacity-60' : ''
+                  }`}
+                >
+                  {isFetching ? (
+                    <ActivityIndicator
+                      size='small'
+                      color={isDark ? '#FED65B' : '#003527'}
+                    />
+                  ) : (
+                    <Ionicons
+                      name='refresh-outline'
+                      size={18}
+                      color={isDark ? '#FED65B' : '#003527'}
+                    />
+                  )}
+                  <Text className='text-sm font-medium text-[#003527] dark:text-white'>
+                    {isFetching
+                      ? 'Refreshing location...'
+                      : 'Refresh automatic location'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
+
+            {/* Manual Mode Details */}
+            {mode === 'manual' && (
+              <View className='gap-4 border-t border-outline-200 pt-4 dark:border-white/10'>
+                {manualLocation && !isChangingManual ? (
+                  <>
+                    <View className='rounded-xl bg-black/[0.03] p-4 dark:bg-white/5'>
+                      <View className='flex-row items-start justify-between'>
+                        <View className='flex-1 flex-row items-center gap-2'>
+                          <Ionicons
+                            name='location'
+                            size={20}
+                            color={isDark ? '#FED65B' : '#003527'}
+                          />
+                          <View className='flex-1'>
+                            <Text className='text-base font-semibold text-[#003527] dark:text-white'>
+                              {manualLocation.flag
+                                ? `${manualLocation.flag} `
+                                : ''}
+                              {manualLocation.city}
+                              {manualLocation.country
+                                ? `, ${manualLocation.country}`
+                                : ''}
+                            </Text>
+                            <Text className='mt-0.5 text-xs text-[#003527]/70 dark:text-white/70'>
+                              {manualLocation.timezone ??
+                                'Timezone unavailable'}
+                            </Text>
+                          </View>
+                        </View>
+
+                        <View
+                          className={`rounded-full px-2.5 py-0.5 ${
+                            isDark ? 'bg-[#FED65B]/20' : 'bg-[#003527]/10'
+                          }`}
+                        >
+                          <Text className='text-[10px] font-bold uppercase text-[#003527] dark:text-[#FED65B]'>
+                            Manual
+                          </Text>
+                        </View>
+                      </View>
+
+                      <View className='mt-3 flex-row justify-between border-t border-black/5 pt-2.5 dark:border-white/10'>
+                        <Text className='text-xs text-[#003527]/60 dark:text-white/60'>
+                          Coordinates
+                        </Text>
+                        <Text className='font-mono text-xs text-[#003527] dark:text-white'>
+                          {formatCoordinates(
+                            manualLocation.latitude,
+                            manualLocation.longitude,
+                          )}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View className='flex-row gap-3'>
+                      <TouchableOpacity
+                        onPress={() => setIsChangingManual(true)}
+                        activeOpacity={0.7}
+                        className='flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-outline-200 py-3 dark:border-white/10'
+                      >
+                        <Ionicons
+                          name='pencil-outline'
+                          size={16}
+                          color={isDark ? '#FED65B' : '#003527'}
+                        />
+                        <Text className='text-sm font-medium text-[#003527] dark:text-white'>
+                          Change location
+                        </Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        onPress={async () => {
+                          await clearManualLocation();
+                          setIsChangingManual(false);
+                        }}
+                        activeOpacity={0.7}
+                        className='flex-row items-center justify-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3'
+                      >
+                        <Ionicons
+                          name='trash-outline'
+                          size={16}
+                          color='#EF4444'
+                        />
+                        <Text className='text-sm font-medium text-red-600 dark:text-red-400'>
+                          Forget
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  </>
+                ) : (
+                  <View className='gap-3'>
+                    <View>
+                      <Text className='text-sm font-semibold text-[#003527] dark:text-white'>
+                        {manualLocation
+                          ? 'Change manual location'
+                          : 'Choose a manual location'}
+                      </Text>
+                      <Text className='mt-0.5 text-xs text-[#003527]/60 dark:text-white/60'>
+                        Search and select the city whose prayer times you want to
+                        use.
+                      </Text>
+                    </View>
+
+                    <ManualLocationSearch
+                      onSelectLocation={() => setIsChangingManual(false)}
+                      onCancel={
+                        manualLocation
+                          ? () => setIsChangingManual(false)
+                          : undefined
+                      }
+                    />
+                  </View>
+                )}
+              </View>
+            )}
+          </Card>
+        </View>
+
         {/* Appearance Section */}
         <View className='gap-4'>
           <Text className='px-1 text-[26px] font-bold uppercase text-[#003527] dark:text-[#E9C349]'>

@@ -1,4 +1,5 @@
 import { FeaturedDuasProvider } from '@/context/FeaturedDuasContext';
+import { LocationProvider } from '@/context/LocationContext';
 import { ThemeProvider, useTheme } from '@/context/ThemeContext';
 import {
   DarkTheme,
@@ -86,7 +87,9 @@ export default function RootLayout() {
       <ThemeProvider>
         <FeaturedDuasProvider>
           <QueryClientProvider>
-            <MainLayout />
+            <LocationProvider>
+              <MainLayout />
+            </LocationProvider>
           </QueryClientProvider>
         </FeaturedDuasProvider>
       </ThemeProvider>

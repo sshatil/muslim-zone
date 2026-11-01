@@ -2,8 +2,9 @@ import { usePrayerTiming } from '@/hooks/use-prayer-timing';
 import { getPrayerIcon } from '@/utils/prayer-time';
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
+import { router } from 'expo-router';
 import { DateTime } from 'luxon';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { Progress, ProgressFilledTrack } from '../ui/progress';
 import { CountdownDisplay } from './countdown';
 
@@ -24,9 +25,22 @@ export default function PrayerTime() {
         >
           {/* Header section */}
           <View className='mb-7 mt-6 items-center'>
-            <Text className='mb-2 text-[14px] font-bold uppercase tracking-widest text-typography-950/90'>
-              {locationData.city}, {locationData.country}
-            </Text>
+            <TouchableOpacity
+              onPress={() => router.push('/settings')}
+              activeOpacity={0.7}
+              className='mb-2 flex-row items-center gap-1.5'
+            >
+              <Ionicons
+                name='location-outline'
+                size={16}
+                color='#003527'
+                className='dark:text-[#FED65B]'
+              />
+              <Text className='text-[14px] font-bold uppercase tracking-widest text-typography-950/90'>
+                {locationData.flag ? `${locationData.flag} ` : ''}
+                {locationData.city}, {locationData.country}
+              </Text>
+            </TouchableOpacity>
             <Text className='mb-1 text-4xl font-bold text-typography-950'>
               {currentPrayerInfo.currentPrayerTime.toFormat('cccc, dd LLL')}
             </Text>

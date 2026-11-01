@@ -1,9 +1,10 @@
 import { useTheme } from '@/context/ThemeContext';
 import { usePrayerTiming } from '@/hooks/use-prayer-timing';
 import { getPrayerIcon } from '@/utils/prayer-time';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather, Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { DateTime } from 'luxon';
-import { Image, Text, View } from 'react-native';
+import { Image, Text, TouchableOpacity, View } from 'react-native';
 import { CountdownDisplay } from './countdown';
 
 export default function PrayerTimeCard() {
@@ -34,11 +35,11 @@ export default function PrayerTimeCard() {
           {/* Header */}
           <View className='px-10 pb-4 pt-10'>
             <View className='flex-row items-center justify-center gap-3'>
-              <Text className='text-xl font-bold text-typography-950 dark:text-white'>
+              <Text className='text-typography-950 text-xl font-bold dark:text-white'>
                 {arabicDate}
               </Text>
               <View className='h-2 w-2 rounded-xl bg-gray-500'></View>
-              <Text className='text-xl font-bold text-typography-950 dark:text-white'>
+              <Text className='text-typography-950 text-xl font-bold dark:text-white'>
                 {currentPrayerInfo.currentPrayerTime.toFormat('dd LLL')}
               </Text>
             </View>
@@ -46,11 +47,11 @@ export default function PrayerTimeCard() {
             {/* Current Prayer */}
             <View className='mb-3 mt-6 flex-row items-center justify-between'>
               <View>
-                <Text className='mb-1 text-[12px] font-semibold uppercase leading-4 text-typography-950/60 dark:text-white/60'>
+                <Text className='text-typography-950/60 mb-1 text-[12px] font-semibold uppercase leading-4 dark:text-white/60'>
                   Up Next
                 </Text>
                 <View className=''>
-                  <Text className='mt-3 text-5xl font-extrabold text-typography-950 dark:text-white'>
+                  <Text className='text-typography-950 mt-3 text-5xl font-extrabold dark:text-white'>
                     {currentPrayerInfo.nextPrayerName}
                   </Text>
                 </View>
@@ -58,19 +59,23 @@ export default function PrayerTimeCard() {
                   <CountdownDisplay
                     nextPrayerTime={currentPrayerInfo.nextPrayerTime}
                     timezone={locationData.timezone ?? ''}
-                    className='text-2xl font-semibold text-typography-950 dark:text-[#FED65B]'
+                    className='text-typography-950 text-2xl font-semibold dark:text-[#FED65B]'
                   />
-                  <Text className='text-sm font-medium text-typography-950/80 dark:text-white/60'>
+                  <Text className='text-typography-950/80 text-sm font-medium dark:text-white/60'>
                     Remaining
                   </Text>
                 </View>
               </View>
               <View className='grid items-center'>
-                <Text className='py-1.5 text-[20px] font-bold leading-8 text-typography-950 dark:text-white'>
+                <Text className='text-typography-950 py-1.5 text-[20px] font-bold leading-8 dark:text-white'>
                   {currentPrayerInfo.currentPrayer}:{' '}
                   {currentPrayerInfo.currentPrayerTime.toFormat('hh:mm a')}
                 </Text>
-                <View className='flex-row items-center gap-1'>
+                <TouchableOpacity
+                  onPress={() => router.push('/settings')}
+                  activeOpacity={0.7}
+                  className='flex-row items-center gap-1'
+                >
                   <Text className='text-sm'>{locationData.flag}</Text>
                   <Ionicons
                     name='location-outline'
@@ -80,13 +85,14 @@ export default function PrayerTimeCard() {
                   <Text className='text-sm font-bold text-[#735C00] dark:text-[#FED65B]'>
                     {locationData.city}
                   </Text>
-                </View>
+                  <Feather name='edit' size={14} color={iconColor} />
+                </TouchableOpacity>
               </View>
             </View>
           </View>
 
           {/* Divider */}
-          <View className='mb-1 h-px bg-typography-950/20' />
+          <View className='bg-typography-950/20 mb-1 h-px' />
 
           {/* Daily Prayer Row */}
           <View className='mt-2 flex-row justify-between rounded-lg px-2 py-6'>
@@ -120,7 +126,7 @@ export default function PrayerTimeCard() {
                     className={`text-sm ${
                       isActive
                         ? 'font-bold text-white dark:text-[#241A00]'
-                        : 'font-bold text-typography-950/60'
+                        : 'text-typography-950/60 font-bold'
                     }`}
                   >
                     {timeInZone.toFormat('hh:mm a')}
