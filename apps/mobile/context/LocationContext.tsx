@@ -12,10 +12,14 @@ import {
 
 import { getGPSLocation } from '@/lib/get-gps-location';
 import {
+  addRecentLocation,
   clearManualLocation as storageClearManualLocation,
+  clearRecentLocations as storageClearRecent,
   getCachedAutoLocation,
+  getRecentLocations,
   getSavedLocationMode,
   getSavedManualLocation,
+  removeRecentLocation as storageRemoveRecent,
   saveCachedAutoLocation,
   saveLocationMode,
   saveManualLocation as storageSaveManualLocation,
@@ -69,6 +73,7 @@ interface LocationContextType {
   manualLocation: UserLocation | null;
   autoLocation: UserLocation | null;
   activeLocation: UserLocation | undefined;
+  recentLocations: UserLocation[];
   isManual: boolean;
   isStorageReady: boolean;
   isLoading: boolean;
@@ -77,6 +82,8 @@ interface LocationContextType {
   automaticFallbackUsed: boolean;
   setMode: (mode: LocationMode) => Promise<void>;
   selectManualLocation: (location: UserLocation) => Promise<void>;
+  removeRecentLocation: (location: UserLocation) => Promise<void>;
+  clearRecentLocations: () => Promise<void>;
   clearManualLocation: () => Promise<void>;
   refetchAutoLocation: () => Promise<void>;
 }
@@ -91,6 +98,9 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     useState<UserLocation | null>(null);
   const [autoLocation, setAutoLocationState] = useState<UserLocation | null>(
     null,
+  );
+  const [recentLocations, setRecentLocationsState] = useState<UserLocation[]>(
+    [],
   );
   const [isStorageReady, setIsStorageReady] = useState(false);
   const [isFetchingAuto, setIsFetchingAuto] = useState(false);
@@ -127,16 +137,19 @@ export function LocationProvider({ children }: { children: ReactNode }) {
 
     async function initializeLocation() {
       try {
-        const [savedMode, savedManual, cachedAuto] = await Promise.all([
-          getSavedLocationMode(),
-          getSavedManualLocation(),
-          getCachedAutoLocation(),
-        ]);
+        const [savedMode, savedManual, cachedAuto, savedRecents] =
+          await Promise.all([
+            getSavedLocationMode(),
+            getSavedManualLocation(),
+            getCachedAutoLocation(),
+            getRecentLocations(),
+          ]);
 
         if (!isMounted) return;
 
         setModeState(savedMode);
         setManualLocationState(savedManual);
+        setRecentLocationsState(savedRecents);
 
         if (cachedAuto) {
           setAutoLocationState(cachedAuto);
@@ -194,10 +207,13 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       setManualLocationState(location);
       setModeState('manual');
 
-      await Promise.all([
+      const [updatedRecents] = await Promise.all([
+        addRecentLocation(location),
         storageSaveManualLocation(location),
         saveLocationMode('manual'),
       ]);
+
+      setRecentLocationsState(updatedRecents);
 
       await schedulePrayerNotifications(
         location.latitude,
@@ -206,6 +222,19 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     },
     [],
   );
+
+  const removeRecentLocation = useCallback(
+    async (location: UserLocation) => {
+      const updated = await storageRemoveRecent(location);
+      setRecentLocationsState(updated);
+    },
+    [],
+  );
+
+  const clearRecentLocations = useCallback(async () => {
+    await storageClearRecent();
+    setRecentLocationsState([]);
+  }, []);
 
   const clearManualLocation = useCallback(async () => {
     setManualLocationState(null);
@@ -243,6 +272,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       manualLocation,
       autoLocation,
       activeLocation,
+      recentLocations,
       isManual,
       isStorageReady,
       isLoading,
@@ -251,6 +281,8 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       automaticFallbackUsed,
       setMode,
       selectManualLocation,
+      removeRecentLocation,
+      clearRecentLocations,
       clearManualLocation,
       refetchAutoLocation: fetchAutoLocation,
     }),
@@ -259,6 +291,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       manualLocation,
       autoLocation,
       activeLocation,
+      recentLocations,
       isManual,
       isStorageReady,
       isLoading,
@@ -267,6 +300,8 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       automaticFallbackUsed,
       setMode,
       selectManualLocation,
+      removeRecentLocation,
+      clearRecentLocations,
       clearManualLocation,
       fetchAutoLocation,
     ],

@@ -19,6 +19,7 @@ import { useDebounce } from '@/hooks/use-debounce';
 import { useLocation } from '@/hooks/use-location';
 import { useLocationSearch } from '@/hooks/use-location-search';
 import { formatSearchLocation } from '@/lib/location-display';
+import { areLocationsEqual } from '@/lib/location-storage';
 
 interface ManualLocationSearchProps {
   onSelectLocation?: (location: UserLocation) => void;
@@ -30,7 +31,13 @@ export function ManualLocationSearch({
   onCancel,
 }: ManualLocationSearchProps) {
   const { colorScheme } = useTheme();
-  const { selectManualLocation } = useLocation();
+  const {
+    selectManualLocation,
+    recentLocations,
+    removeRecentLocation,
+    clearRecentLocations,
+    manualLocation,
+  } = useLocation();
 
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebounce(query, 350);
@@ -41,17 +48,29 @@ export function ManualLocationSearch({
     error,
   } = useLocationSearch(debouncedQuery);
 
-  const handleSelect = async (result: LocationSearchResult) => {
+  const handleSelectSearchResult = async (result: LocationSearchResult) => {
     try {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     } catch {
       // Haptics not supported or ignored
     }
 
-    const manualLocation = locationSearchResultToManualLocation(result);
-    await selectManualLocation(manualLocation);
+    const location = locationSearchResultToManualLocation(result);
+    await selectManualLocation(location);
     setQuery('');
-    onSelectLocation?.(manualLocation);
+    onSelectLocation?.(location);
+  };
+
+  const handleSelectRecentLocation = async (location: UserLocation) => {
+    try {
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    } catch {
+      // Haptics not supported or ignored
+    }
+
+    await selectManualLocation(location);
+    setQuery('');
+    onSelectLocation?.(location);
   };
 
   const hasQuery = query.trim().length >= 2;
@@ -100,11 +119,130 @@ export function ManualLocationSearch({
         ) : null}
       </View>
 
-      {/* Helper text when query too short */}
+      {/* When no query is typed: Show Recent Locations or Search prompt */}
       {!hasQuery && (
-        <Text className='px-1 text-xs text-[#003527]/60 dark:text-white/60'>
-          Enter at least 2 characters to search for a city.
-        </Text>
+        <>
+          {recentLocations.length > 0 ? (
+            <View className='mt-1 gap-2'>
+              <View className='flex-row items-center justify-between px-1'>
+                <View className='flex-row items-center gap-1.5'>
+                  <Ionicons
+                    name='time-outline'
+                    size={14}
+                    color={isDark ? '#FED65B' : '#003527'}
+                  />
+                  <Text className='text-xs font-semibold uppercase tracking-wider text-[#003527]/70 dark:text-white/70'>
+                    Recent Locations
+                  </Text>
+                </View>
+
+                <TouchableOpacity
+                  onPress={() => void clearRecentLocations()}
+                  hitSlop={8}
+                >
+                  <Text className='text-xs font-medium text-red-500/80 dark:text-red-400/80'>
+                    Clear all
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              <View
+                className={`overflow-hidden rounded-xl border ${
+                  isDark
+                    ? 'border-white/10 bg-white/5'
+                    : 'border-black/10 bg-black/[0.02]'
+                }`}
+              >
+                {recentLocations.map((loc, index) => {
+                  const isCurrent =
+                    manualLocation && areLocationsEqual(manualLocation, loc);
+
+                  return (
+                    <View
+                      key={`${loc.latitude}-${loc.longitude}-${index}`}
+                      className={`flex-row items-center justify-between p-3 ${
+                        index !== 0
+                          ? isDark
+                            ? 'border-t border-white/10'
+                            : 'border-t border-black/10'
+                          : ''
+                      }`}
+                    >
+                      <TouchableOpacity
+                        onPress={() => void handleSelectRecentLocation(loc)}
+                        activeOpacity={0.7}
+                        className='mr-2 flex-1 flex-row items-center gap-3'
+                      >
+                        <View
+                          className={`size-8 items-center justify-center rounded-full ${
+                            isCurrent
+                              ? isDark
+                                ? 'bg-[#FED65B]/25'
+                                : 'bg-[#003527]/15'
+                              : isDark
+                                ? 'bg-white/10'
+                                : 'bg-black/5'
+                          }`}
+                        >
+                          <Ionicons
+                            name='location'
+                            size={16}
+                            color={
+                              isCurrent
+                                ? isDark
+                                  ? '#FED65B'
+                                  : '#003527'
+                                : isDark
+                                  ? '#A3A3A3'
+                                  : '#737373'
+                            }
+                          />
+                        </View>
+
+                        <View className='flex-1'>
+                          <View className='flex-row items-center gap-1.5'>
+                            <Text className='text-[15px] font-semibold text-[#003527] dark:text-white'>
+                              {loc.flag ? `${loc.flag} ` : ''}
+                              {loc.city}
+                            </Text>
+
+                            {isCurrent && (
+                              <View className='rounded-full bg-[#003527]/10 px-2 py-0.5 dark:bg-[#FED65B]/20'>
+                                <Text className='text-[9px] font-bold uppercase text-[#003527] dark:text-[#FED65B]'>
+                                  Active
+                                </Text>
+                              </View>
+                            )}
+                          </View>
+
+                          <Text className='mt-0.5 text-xs text-[#003527]/70 dark:text-white/70'>
+                            {loc.country ? loc.country : loc.timezone ?? ''}
+                          </Text>
+                        </View>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        onPress={() => void removeRecentLocation(loc)}
+                        hitSlop={10}
+                        className='p-1.5'
+                      >
+                        <Ionicons
+                          name='close'
+                          size={16}
+                          color={isDark ? '#888888' : '#999999'}
+                        />
+                      </TouchableOpacity>
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
+          ) : (
+            <Text className='px-1 text-xs text-[#003527]/60 dark:text-white/60'>
+              Enter at least 2 characters to search for a city.
+            </Text>
+          )}
+        </>
       )}
 
       {/* Error State */}
@@ -147,7 +285,7 @@ export function ManualLocationSearch({
             return (
               <TouchableOpacity
                 key={`${location.id}-${index}`}
-                onPress={() => handleSelect(location)}
+                onPress={() => void handleSelectSearchResult(location)}
                 activeOpacity={0.7}
                 className={`flex-row items-center gap-3 p-3.5 ${
                   index !== 0
