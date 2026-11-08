@@ -7,15 +7,4 @@ changelog:
     - title: '🖥️ Desktop'
       labels:
         - desktop
-
-    - title: '📱 Mobile'
-      labels:
-        - mobile
-
-    - title: '🌐 Web'
-      labels:
-        - web
-
-    - title: '📦 Shared Packages'
-      labels:
         - desktop-shared
