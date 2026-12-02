@@ -101,7 +101,7 @@ export default function Settings() {
 
           <Card
             variant='outline'
-            className='gap-5 rounded-2xl bg-background-0 p-5 dark:bg-[#001B13]'
+            className='bg-background-0 gap-5 rounded-2xl p-5 dark:bg-[#001B13]'
           >
             <View>
               <Text className='text-base font-semibold text-[#003527] dark:text-white'>
@@ -196,7 +196,7 @@ export default function Settings() {
 
             {/* Automatic Mode Details */}
             {mode === 'automatic' && (
-              <View className='gap-4 border-t border-outline-200 pt-4 dark:border-white/10'>
+              <View className='border-outline-200 gap-4 border-t pt-4 dark:border-white/10'>
                 {automaticFallbackUsed && (
                   <View className='flex-row gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3'>
                     <Ionicons
@@ -209,8 +209,8 @@ export default function Settings() {
                         Using approximate IP location
                       </Text>
                       <Text className='mt-0.5 text-[11px] text-amber-700/80 dark:text-amber-300/80'>
-                        Device GPS was unavailable. If IP location is inaccurate,
-                        switch to Manual mode.
+                        Device GPS was unavailable. If IP location is
+                        inaccurate, switch to Manual mode.
                       </Text>
                     </View>
                   </View>
@@ -278,7 +278,7 @@ export default function Settings() {
                   onPress={() => void refetch()}
                   disabled={isFetching}
                   activeOpacity={0.7}
-                  className={`flex-row items-center justify-center gap-2 rounded-xl border border-outline-200 py-3 dark:border-white/10 ${
+                  className={`border-outline-200 flex-row items-center justify-center gap-2 rounded-xl border py-3 dark:border-white/10 ${
                     isFetching ? 'opacity-60' : ''
                   }`}
                 >
@@ -305,7 +305,7 @@ export default function Settings() {
 
             {/* Manual Mode Details */}
             {mode === 'manual' && (
-              <View className='gap-4 border-t border-outline-200 pt-4 dark:border-white/10'>
+              <View className='border-outline-200 gap-4 border-t pt-4 dark:border-white/10'>
                 {manualLocation && !isChangingManual ? (
                   <>
                     <View className='rounded-xl bg-black/[0.03] p-4 dark:bg-white/5'>
@@ -361,7 +361,7 @@ export default function Settings() {
                       <TouchableOpacity
                         onPress={() => setIsChangingManual(true)}
                         activeOpacity={0.7}
-                        className='flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-outline-200 py-3 dark:border-white/10'
+                        className='border-outline-200 flex-1 flex-row items-center justify-center gap-2 rounded-xl border py-3 dark:border-white/10'
                       >
                         <Ionicons
                           name='pencil-outline'
@@ -401,8 +401,8 @@ export default function Settings() {
                           : 'Choose a manual location'}
                       </Text>
                       <Text className='mt-0.5 text-xs text-[#003527]/60 dark:text-white/60'>
-                        Search and select the city whose prayer times you want to
-                        use.
+                        Search and select the city whose prayer times you want
+                        to use.
                       </Text>
                     </View>
 
@@ -429,7 +429,7 @@ export default function Settings() {
 
           <Card
             variant='outline'
-            className='rounded-2xl bg-background-0 p-5 dark:bg-[#001B13]'
+            className='bg-background-0 rounded-2xl p-5 dark:bg-[#001B13]'
           >
             {/* Theme Selector Row */}
             <TouchableOpacity
@@ -469,7 +469,7 @@ export default function Settings() {
 
           <Card
             variant='outline'
-            className='rounded-2xl bg-background-0 p-5 dark:bg-[#001B13]'
+            className='bg-background-0 rounded-2xl p-5 dark:bg-[#001B13]'
           >
             {(
               Object.keys(defaultPrayerSettings) as Array<
@@ -479,7 +479,7 @@ export default function Settings() {
               <View
                 key={prayer}
                 className={`flex-row items-center justify-between p-2 ${
-                  index !== 0 ? 'border-t border-outline-200' : ''
+                  index !== 0 ? 'border-outline-200 border-t' : ''
                 }`}
               >
                 <View className='flex-row items-center gap-3'>
@@ -500,13 +500,13 @@ export default function Settings() {
         </View>
 
         {/* General Section */}
-        <View className='gap-4'>
+        <View className='gap-4 pb-10'>
           <Text className='px-1 text-[26px] font-bold uppercase text-[#003527] dark:text-[#E9C349]'>
             General
           </Text>
           <Card
             variant='outline'
-            className='rounded-2xl bg-background-0 p-5 dark:bg-[#001B13]'
+            className='bg-background-0 rounded-2xl p-5 dark:bg-[#001B13]'
           >
             <TouchableOpacity
               className='w-full p-2'
