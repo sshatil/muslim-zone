@@ -74,7 +74,20 @@ export default function SplashLoading() {
         />
       </View>
 
-      <View style={{ position: 'absolute', bottom: 80 }}>
+      <View
+        style={{ position: 'absolute', bottom: 80 }}
+        className='items-center'
+      >
+        <Text
+          style={{
+            fontSize: 14,
+            fontWeight: '600',
+            color: isDark ? '#FFFFFF' : '#003527',
+            paddingBottom: 6,
+          }}
+        >
+          Use manual location to get prayer times faster
+        </Text>
         <Text
           style={{
             fontSize: 18,
